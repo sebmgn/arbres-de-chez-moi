@@ -2,7 +2,15 @@
 const VUES = [['leaf','Feuilles'],['bark','Troncs'],['fruit','Fruits'],['tree','Arbres entiers'],['all','Les 4 photos'],['draw','Dessins']];
 /* Chaque classement : [titre, précision, liste d'arbres] */
 const TRIS = {
- lieu:['Lieu de balade', () => LV.slice(0,8).map(l=>[l.n,l.p,l.t])],
+ lieu:['Où les trouver', () => [
+  ['Forêt de Rambouillet','du Perray à Gambaiseuil',['sessile','pedoncule','pinsyl','laricio','chenerouge','houx','aulne']],
+  ['Étangs voisins','au bord de l’eau',['saule']],
+  ['Parc de Rambouillet','le parc du château',['cypres']],
+  ['Forêt de Marly','Marly-le-Roi, L’Étang-la-Ville',['hetre','charme','bouleau','merisier','frene','sycomore']],
+  ['Fausses-Reposes','Le Chesnay, Ville-d’Avray',['chataignier','tremble']],
+  ['Trianon','Versailles',['cedre','sequoia','ginkgo','tulipier']],
+  ['Jardins et avenues','Versailles',['tilleul','marronnier','if','platane']],
+  ['Lisières, haies et rues','un peu partout, sans lieu précis',['noisetier','robinier','sorbier','alisier','erablech','erableplane','pubescent']]]],
  feuille:['Forme de feuille', () => [
   ['Dentée','une feuille simple, le bord en scie',['chataignier','charme','bouleau','merisier','aulne','tilleul','noisetier','tremble','saule']],
   ['Lobée','de grandes découpes le long d’une nervure',['sessile','pedoncule','pubescent','chenerouge','alisier','tulipier']],

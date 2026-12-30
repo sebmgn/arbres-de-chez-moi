@@ -445,7 +445,7 @@ const SP = [
   c:'#3f6f2e',aut:'#55702e',fruit:'aulne',bark:{t:'fissured',base:'#3f352d',crack:'#15110e',ridge:'#6a5d50',n:12,wob:3,cw:2,cross:10},bud:'aulne',
   sil:{h:25,trunk:.25,type:'ellipse',cw:.45,cols:['#36602b','#426d33','#4f7a3c'],bark:'#3f352d'},
   traits:['Feuille arrondie, <b>bout tronqué ou échancré</b>, sans vraie pointe','Collante quand elle est jeune (« glutineux »), doublement dentée','<b>Petits « cônes » noirs</b> ligneux qui restent sur l’arbre','Bourgeons violacés portés par un petit pied','Toujours <b>au bord de l’eau</b> ; les feuilles tombent vertes'],
-  ou:'L’arbre typique des berges. Cherche-le au bord de l’étang du Perray, des étangs de Hollande et des rigoles qui les relient.',
+  ou:'L’arbre typique des berges. En forêt de Rambouillet, il forme de petits bois très localisés le long des ruisseaux et des sources.',
   conf:'<b>Noisetier</b> : feuille ronde mais avec une pointe, très velue, et pas de cônes.',
   memo:'<b>Aulne</b> = au bord de l’eau, avec des mini-pommes de pin noires.', wiki:'Alnus_glutinosa'},
  {id:'tilleul',nom:'Tilleul',alt:'',latin:'Tilia cordata, T. platyphyllos',fam:'Malvacées',grp:['ville','foret'],

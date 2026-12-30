@@ -5,13 +5,15 @@ Un mur de 32 arbres des environs du Perray-en-Yvelines et du Chesnay (forêt de 
 Ouvrir : https://sebmgn.github.io/arbres-de-chez-moi/
 
 - **Le mur** : une case par arbre, affichée par la feuille, le tronc, le fruit, l'arbre entier ou le dessin, rangée par lieu, forme de feuille, type d'écorce, fruit, famille ou niveau. On se déplace et on zoome.
-- **Apprendre** : noms cachés, chasse, comparateur, séries par tronc ou par feuille, sentier en neuf étapes et mini-jeux.
+- **Apprendre** : noms cachés, chasse, comparateur, séries par tronc ou par feuille et mini-jeux.
+- **Où les trouver** : une carte des lieux sourcés, avec les arbres à y voir.
 - **Terrain** : une clé pour identifier un arbre devant soi.
 
 ## Fichiers
 
-- `index.html` : navigation, sentier, jeux, fiches, terrain
+- `index.html` : navigation, jeux, fiches, terrain
 - `mur.js`, `mur.css` : le mur
+- `lieux.js` : lieux, milieux, répartition et carte (Leaflet dans `lib/`, fond OpenStreetMap)
 - `engine.js` : données des arbres et dessins
 - `photos/` (500 px) et `vignettes/` (260 px, recadrées au carré depuis `photos/`)
 
