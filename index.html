@@ -191,9 +191,9 @@ body.photos .frame.hasph + figcaption .autbtn{display:none}
 svg text{font-family:"Source Sans 3",sans-serif}
 .barkbox{overflow:hidden}.barkbox svg{display:block;width:100%;height:100%}
 </style>
-<meta name="version" content="3">
+<meta name="version" content="4">
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-<link rel="stylesheet" href="mur.css?v=3">
+<link rel="stylesheet" href="mur.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -257,10 +257,11 @@ svg text{font-family:"Source Sans 3",sans-serif}
 <div id="sheet" hidden></div>
 <div id="fx"></div>
 
-<script src="photos.js?v=3"></script>
-<script src="engine.js?v=3"></script>
+<script src="photos.js?v=4"></script>
+<script src="engine.js?v=4"></script>
 <script src="lib/leaflet/leaflet.js"></script>
-<script src="lieux.js?v=3"></script>
+<script src="versailles.js?v=4"></script>
+<script src="lieux.js?v=4"></script>
 <script>
 /* ============ données du jeu ============ */
 const PH = window.PHOTOS || {};
@@ -594,7 +595,7 @@ function drawKey(){ const cur = keyHist[keyHist.length-1], el = $('#keyBox'); co
   const kb = $('#kBack'); if(kb) kb.onclick = () => { keyHist.pop(); drawKey(); }; const kr = $('#kReset'); if(kr) kr.onclick = () => { keyHist = ['start']; drawKey(); }; }
 
 </script>
-<script src="mur.js?v=3"></script>
+<script src="mur.js?v=4"></script>
 <script>hud(); route();
 /* Page restée ouverte ou gardée en cache : on recharge si une version plus récente est en ligne. Changer « version » et les ?v= à chaque mise à jour. */
 (() => { const ici = document.querySelector('meta[name=version]').content; let vu = 0;

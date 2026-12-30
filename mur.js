@@ -10,7 +10,8 @@ const TRIS = {
   ['Fausses-Reposes','Le Chesnay, Ville-d’Avray',['chataignier','tremble']],
   ['Trianon','Versailles',['cedre','sequoia','ginkgo','tulipier']],
   ['Jardins et avenues','Versailles',['tilleul','marronnier','if','platane']],
-  ['Lisières, haies et rues','un peu partout, sans lieu précis',['noisetier','robinier','sorbier','alisier','erablech','erableplane','pubescent']]]],
+  ['Rues et squares','Versailles',['erableplane','erablech','robinier','noisetier','sorbier']],
+  ['Bois clairs, coteaux','sans lieu précis pour l’instant',['alisier','pubescent']]]],
  feuille:['Forme de feuille', () => [
   ['Dentée','une feuille simple, le bord en scie',['chataignier','charme','bouleau','merisier','aulne','tilleul','noisetier','tremble','saule']],
   ['Lobée','de grandes découpes le long d’une nervure',['sessile','pedoncule','pubescent','chenerouge','alisier','tulipier']],
