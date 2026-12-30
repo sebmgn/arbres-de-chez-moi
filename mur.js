@@ -174,7 +174,7 @@ const Mur = (() => {
     if(id!==but) montrer(but); $('#hStop').onclick = finir; $('#hNx').onclick = () => { if(der) return bilan(); c.i++; question(); }; $('#hNx').focus({preventScroll:true}); }
   function finir(){ const av = chasse.av; chasse = null; el.classList.remove('chasse'); propre(); poser(''); setCache(av.cache); trier(P.tri); }
   function bilan(){ const c = chasse; finir(); const b = S.best.chasse||0; if(c.ok>b) S.best.chasse = c.ok; save(); if(c.ok>=6){ sfx('win'); leaves(); }
-    endScreen({kick:'Chasse', big:c.ok+' / '+c.ids.length, sub:c.ok>b&&b?'Nouveau record, du premier coup':'trouvés du premier coup', xp:c.xp, missed:c.rates.slice(0,6), again:()=>{ quitPlay(); lancer(); }}); }
+    endScreen({kick:'Chasse', big:c.ok+' / '+c.ids.length, sub:c.ok>b&&b?'Nouveau record, du premier coup':'trouvés du premier coup', xp:c.xp, missed:c.rates.slice(0,6), again:()=>{ quitPlay(); lancer(); }, pod:{cat:'chasse', s:c.ok, unite:k=>k+' sur '+c.ids.length, court:1}}); }
 
   /* --- réglages --- */
   function setVue(v){ P.vue = v; net = false; document.querySelectorAll('#mVue button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); net = besoin(); IDS.forEach(remplir); garderReglages(); if(comp) dockComp(); }
