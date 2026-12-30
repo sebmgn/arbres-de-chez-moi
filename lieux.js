@@ -125,12 +125,19 @@ const MILIEU = {
 const lieuxDe = id => LIEUX.filter(l=>l.a[id]);
 const versMaps = l => 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.q);
 const liens = l => l.src.concat(l.srcPlus||[]).map(s=>`<a href="${SRC[s][1]}" target="_blank" rel="noopener">${SRC[s][0]}</a>`).join(', ');
-function blocOu(id){ const L = lieuxDe(id), m = MILIEU[id];
-  return `<h3>Où le trouver</h3>${L.length?`<ul class="oul">${L.map(l=>`<li><b>${l.n}</b>, ${l.v}<br>${l.a[id]} <a href="${versMaps(l)}" target="_blank" rel="noopener">Ouvrir dans Maps</a></li>`).join('')}</ul>`:'<p>Je n’ai pas encore de lieu précis et vérifié pour lui près de chez toi. Cherche-le dans son milieu :</p>'}
-   <p><b>Son milieu :</b> ${m[0]}</p><p><b>En France :</b> ${m[1]}</p>${L.length?`<button class="btn sec" id="fCarte">Voir sur la carte</button>`:''}`; }
+/* arbres relevés un par un par la Ville de Versailles */
+const milliers = n => n.toLocaleString('fr-FR');
+const relever = id => (VERSAILLES.a[id]||[]).map(([n,p])=>({n:VERSAILLES.n[n]||'Versailles',ll:Array.from({length:p.length/2},(_,i)=>[48.7+p[2*i]/1e5,2+p[2*i+1]/1e5])}));
+const NOTE_V = {noisetier:'La ville les note comme noisetiers tortueux : même arbre, mais aux rameaux en tire-bouchon.',tilleul:'Toutes les espèces de tilleuls sont comptées ensemble.'};
+const sourceV = `Source : Ville de Versailles, <a href="https://www.data.gouv.fr/datasets/arbres-dalignements-ville-de-versailles/" target="_blank" rel="noopener">rues, 2017</a> et <a href="https://data.iledefrance.fr/explore/dataset/arbres-dans-les-parcs-de-la-ville-de-versailles/" target="_blank" rel="noopener">squares, 2014</a>. Certains arbres ont pu être coupés ou remplacés depuis.`;
+function resumeV(id){ const R = relever(id); if(!R.length) return ''; const t = R.reduce((a,r)=>a+r.ll.length,0), c = R.filter(r=>r.n!=='Versailles').slice(0,4);
+  return `${t>1?milliers(t)+' arbres relevés un par un':'Un arbre relevé'} : ${c.map(r=>`${r.n}${t>1?' ('+milliers(r.ll.length)+')':''}`).join(', ')}${R.length>c.length?', et ailleurs en ville':''}.${NOTE_V[id]?' '+NOTE_V[id]:''}`; }
+function blocOu(id){ const L = lieuxDe(id), m = MILIEU[id], V = resumeV(id);
+  return `<h3>Où le trouver</h3>${L.length||V?`<ul class="oul">${V?`<li><b>Rues et squares de Versailles</b><br>${V}</li>`:''}${L.map(l=>`<li><b>${l.n}</b>, ${l.v}<br>${l.a[id]} <a href="${versMaps(l)}" target="_blank" rel="noopener">Ouvrir dans Maps</a></li>`).join('')}</ul>`:'<p>Je n’ai pas encore de lieu précis et vérifié pour lui près de chez toi. Cherche-le dans son milieu :</p>'}
+   <p><b>Son milieu :</b> ${m[0]}</p><p><b>En France :</b> ${m[1]}</p>${L.length||V?`<button class="btn sec" id="fCarte">Voir sur la carte</button>`:''}`; }
 
 /* ============ la carte ============ */
-const Carte = (() => { let map = null, couche = null, moi = null, arbre = '', actif = '';
+const Carte = (() => { let map = null, couche = null, points = null, rendu = null, moi = null, arbre = '', actif = '';
   const km = l => { if(!moi || !l.ll) return null; const r = Math.PI/180, a = Math.sin((l.ll[0]-moi[0])*r/2)**2+Math.cos(l.ll[0]*r)*Math.cos(moi[0]*r)*Math.sin((l.ll[1]-moi[1])*r/2)**2; return 12742*Math.asin(Math.sqrt(a)); };
   function ouvrir(){ const v = $('#view');
     setHtml(v, `<div class="carte"><div class="cp"><div class="cpt"><h1 class="h">Où les trouver</h1>
@@ -138,27 +145,37 @@ const Carte = (() => { let map = null, couche = null, moi = null, arbre = '', ac
     if(map){ map.remove(); map = null; }
     map = L.map('lmap',{zoomControl:false,scrollWheelZoom:true}).setView([48.76,1.98],10); L.control.zoom({position:'topright',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-    couche = L.featureGroup().addTo(map); $('#cArbre').value = arbre;
+    couche = L.featureGroup().addTo(map); points = L.featureGroup().addTo(map); rendu = L.canvas({padding:.3,tolerance:8}); map.on('zoomend',semer); $('#cArbre').value = arbre;
     $('#cArbre').onchange = e => { arbre = e.target.value; actif = ''; dessiner(true); };
     $('#cMoi').onclick = () => { if(!navigator.geolocation){ $('#cMsg').textContent = 'La localisation n’est pas disponible ici.'; return; } $('#cMsg').textContent = 'Je te cherche…';
       navigator.geolocation.getCurrentPosition(p => { moi = [p.coords.latitude,p.coords.longitude]; if(!$('#cMsg')) return; $('#cMsg').textContent = 'Lieux classés du plus proche au plus loin. Ta position reste sur ton appareil.'; dessiner(true); }, () => { if($('#cMsg')) $('#cMsg').textContent = 'Je n’ai pas accès à ta position. Autorise-la dans ton navigateur, puis réessaie.'; }, {timeout:10000}); };
     dessiner(true); }
+  const dist = ll => map.distance(moi,ll), metres = d => d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+  /* un point par arbre : ceux de l’arbre choisi, ou tous quand on est assez près */
+  function semer(){ points.clearLayers(); if(!arbre && map.getZoom()<15) return; const g = map.getZoom()>=17?7:map.getZoom()>=15?5:3.5;
+    (arbre?[arbre]:Object.keys(VERSAILLES.a)).forEach(id => relever(id).forEach(r => r.ll.forEach(ll => L.circleMarker(ll,{renderer:rendu,radius:g,weight:1.5,color:'#fff',fillColor:'#1f6a3c',fillOpacity:1}).addTo(points).on('click',()=>bulle(id,r.n,ll))))); }
+  function bulle(id,n,ll){ const d = document.createElement('div'); d.className = 'bul'; setHtml(d, `${img(id,'leaf').replace('photos/','vignettes/')}<div><b>${BYID[id].nom}</b><br>${n}<br><button class="lnk">Voir la fiche</button><br><a href="${versMaps({q:ll.map(x=>x.toFixed(5)).join(',')})}" target="_blank" rel="noopener">Ouvrir dans Maps</a></div>`); d.querySelector('button').onclick = () => fiche(id); L.popup({maxWidth:280,minWidth:210}).setLatLng(ll).setContent(d).openOn(map); }
+  function proche(){ let m = null; relever(arbre).forEach(r => r.ll.forEach(ll => { const d = dist(ll); if(!m||d<m.d) m = {d,ll,n:r.n}; })); return m; }
   const nomArbres = l => Object.keys(l.a);
   function dessiner(cadrer){ couche.clearLayers(); let l = LIEUX.filter(q=>!arbre||q.a[arbre]); if(moi) l = l.slice().sort((a,b)=>(km(a)??1e9)-(km(b)??1e9));
     l.forEach((q,i) => { if(!q.ll) return; const clic = () => choisir(q.id,true);
       if(q.p==='zone') L.circle(q.ll,{radius:q.r,color:'#1f6a3c',weight:2,dashArray:'6 6',fillColor:'#1f6a3c',fillOpacity:.13}).addTo(couche).on('click',clic);
       L.marker(q.ll,{title:q.n,alt:q.n,icon:L.divIcon({className:'pin '+(q.p==='zone'?'zone':'')+(q.id===actif?' on':''),html:String(i+1),iconSize:[32,32]})}).addTo(couche).on('click',clic); });
     if(moi) L.circleMarker(moi,{radius:8,color:'#fff',weight:3,fillColor:'#2a78ad',fillOpacity:1}).addTo(couche);
-    const m = arbre && MILIEU[arbre];
+    semer(); const m = arbre && MILIEU[arbre], R = arbre ? relever(arbre) : [], P = arbre && moi && R.length ? proche() : null;
     setHtml($('#cListe'), `${m?`<div class="cinfo">${img(arbre,'tree')}<div><b>${BYID[arbre].nom}</b><p>${m[0]}</p><p class="mut sm">${m[1]}</p><button class="lnk" id="cFi">Voir la fiche</button></div></div>`:''}
+      ${R.length?`<article class="lieu"><div class="lt"><span class="num zone pt"></span><span><b>Rues et squares de Versailles</b><i>${resumeV(arbre)}</i></span></div>${P?`<p>Le plus proche de toi : <b>${P.n}</b>, à ${metres(P.d)}. <button class="lnk" id="cPr">Me le montrer</button></p>`:''}<div class="rues">${R.filter(r=>r.n!=='Versailles').slice(0,8).map(r=>`<button class="mbtn" data-r="${r.n}">${r.n}</button>`).join('')}</div><p class="mut src2">${sourceV}</p></article>`:''}
+      ${!arbre?`<p class="mut sm vide">À Versailles, zoome : ${milliers(Object.keys(VERSAILLES.a).reduce((a,i)=>a+relever(i).reduce((b,r)=>b+r.ll.length,0),0))} arbres de rue et de square apparaissent, un point par arbre. <button class="lnk" id="cVe">Y aller</button></p>`:''}
       ${l.length?l.map((q,i)=>`<article class="lieu ${q.id===actif?'on':''}" data-l="${q.id}"><button class="lt" ${q.ll?'':'disabled'}><span class="num ${q.p==='zone'?'zone':''}">${q.ll?i+1:'·'}</span><span><b>${q.n}</b><i>${q.v}${km(q)!==null?', à '+(km(q)<10?km(q).toFixed(1).replace('.',','):Math.round(km(q)))+' km':''}</i></span></button>
         ${(arbre?[arbre]:nomArbres(q)).filter(a=>q.a[a]).map(a=>`<div class="la"><button data-a="${a}" aria-label="Fiche : ${BYID[a].nom}">${img(a,'leaf').replace('photos/','vignettes/')}</button><p><b>${BYID[a].nom}</b><br>${q.a[a]}</p></div>`).join('')}
         ${q.plus&&!arbre?`<p>${q.plus}</p>`:''}<p class="mut sm">${q.acces}</p><p class="sm"><a href="${versMaps(q)}" target="_blank" rel="noopener">Ouvrir dans Maps</a></p><p class="mut src2">Source : ${liens(q)}</p></article>`).join('')
-      :'<p class="vide">Je n’ai pas encore de lieu précis et vérifié pour cet arbre près de chez toi. Cherche-le dans le milieu indiqué ci-dessus.</p>'}
-      <p class="mut sm vide">Un rond en pointillé indique un secteur : l’arbre y pousse, sans point exact. Un numéro rouge indique un endroit précis.</p>`);
+      :R.length?'':'<p class="vide">Je n’ai pas encore de lieu précis et vérifié pour cet arbre près de chez toi. Cherche-le dans le milieu indiqué ci-dessus.</p>'}
+      <p class="mut sm vide">Un rond en pointillé indique un secteur : l’arbre y pousse, sans point exact. Un numéro rouge indique un endroit précis, et un petit point vert un seul arbre.</p>`);
     const f = $('#cFi'); if(f) f.onclick = () => fiche(arbre);
     document.querySelectorAll('.lieu .lt').forEach(b => b.onclick = () => choisir(b.closest('.lieu').dataset.l));
     document.querySelectorAll('.la button').forEach(b => b.onclick = () => fiche(b.dataset.a));
-    if(cadrer){ const b = couche.getBounds(); map.invalidateSize(); if(b.isValid()) map.fitBounds(b,{padding:[30,30],maxZoom:15,animate:false}); else map.setView([48.76,1.98],10); } }
+    const v = $('#cVe'); if(v) v.onclick = () => map.setView([48.80331,2.12863],16); const pr = $('#cPr'); if(pr) pr.onclick = () => { map.setView(P.ll,18); bulle(arbre,P.n,P.ll); };
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => map.fitBounds(L.latLngBounds(R.find(r=>r.n===b.dataset.r).ll),{padding:[40,40],maxZoom:18}));
+    if(cadrer){ const b = couche.getBounds(); if(arbre) b.extend(points.getBounds()); map.invalidateSize(); if(b.isValid()) map.fitBounds(b,{padding:[30,30],maxZoom:15,animate:false}); else map.setView([48.76,1.98],10); } }
   function choisir(id, defile){ actif = id; const l = LIEUX.find(q=>q.id===id); dessiner(false); if(l.ll) l.p==='zone' ? map.fitBounds(L.latLng(l.ll).toBounds(l.r*2.2)) : map.setView(l.ll,15); if(defile){ const e = document.querySelector(`.lieu[data-l="${id}"]`); if(e) e.scrollIntoView({block:'nearest'}); } }
   return {ouvrir, montrer(id){ arbre = id; actif = ''; if(tab==='carte') ouvrir(); else location.hash = 'carte'; }}; })();
