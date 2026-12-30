@@ -55,24 +55,11 @@ main{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .chip{border:1px solid var(--ligne);background:#fff;border-radius:999px;padding:6px 13px;font:600 .88rem var(--f-b);color:var(--encre2)}
 .chip[aria-pressed="true"]{background:var(--encre);color:#fff;border-color:var(--encre)}
 
-/* sentier */
 .rank{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:end;padding:16px 16px 12px}
 .rank h1{font-size:clamp(1.5rem,5vw,2rem);font-weight:800;letter-spacing:-.02em}
 .rank .lbl{font:italic 1.05rem var(--f-c);color:var(--encre2)}
 .xpbar{grid-column:1/-1;height:10px;border-radius:99px;background:var(--vert2);overflow:hidden}
 .xpbar i{display:block;height:100%;background:var(--vert);border-radius:99px}
-.revise{margin:0 16px 12px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#fdf3cf;border:1px solid #ecd78a}
-.revise b{font-family:var(--f-d)} .revise .btn{margin-left:auto;padding:9px 14px;background:var(--pr);color:#3d2c00;box-shadow:0 3px 0 #b78600}
-.map{position:relative;max-width:520px;margin:0 auto}
-.map svg{display:block;width:100%;height:auto}
-.node{position:absolute;transform:translate(-50%,-50%);width:15.5%;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--gr);color:#fff;font:800 clamp(1rem,4.6vw,1.5rem) var(--f-d);box-shadow:0 4px 0 rgba(0,0,0,.22),0 0 0 2px var(--encre);display:grid;place-items:center;padding:0}
-.node.done{background:var(--vert)} .node.lock{background:#b9b6a6;box-shadow:0 4px 0 rgba(0,0,0,.15),0 0 0 2px #8d8a7c}
-.node.cur::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--gr);animation:pulse 1.6s ease-out infinite}
-@keyframes pulse{from{transform:scale(.8);opacity:.9}to{transform:scale(1.25);opacity:0}}
-.nlab{position:absolute;transform:translateY(-50%);width:44%;pointer-events:none}
-.nlab.l{text-align:right}
-.nlab b{display:block;font:800 clamp(.95rem,3.9vw,1.2rem)/1.1 var(--f-d);letter-spacing:-.01em}
-.nlab span{font:italic clamp(.85rem,3.4vw,1rem)/1.15 var(--f-c);color:var(--encre2)}
 .stars{display:inline-flex;gap:2px;vertical-align:middle}
 .stars svg{width:15px;height:15px;fill:#d9d4c0}.stars svg.on{fill:var(--pr);stroke:#a87b00;stroke-width:1}
 
@@ -204,8 +191,9 @@ body.photos .frame.hasph + figcaption .autbtn{display:none}
 svg text{font-family:"Source Sans 3",sans-serif}
 .barkbox{overflow:hidden}.barkbox svg{display:block;width:100%;height:100%}
 </style>
-<meta name="version" content="2">
-<link rel="stylesheet" href="mur.css?v=2">
+<meta name="version" content="3">
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<link rel="stylesheet" href="mur.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -260,7 +248,7 @@ svg text{font-family:"Source Sans 3",sans-serif}
   </section>
   <nav class="tabs" aria-label="Sections">
     <button data-tab="mur"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Le mur</button>
-    <button data-tab="sentier"><svg viewBox="0 0 24 24"><path d="M5 20c0-5 4-4 7-7s2-7 7-9"/><circle cx="5" cy="20" r="1.6"/><circle cx="19" cy="4" r="1.6"/></svg>Sentier</button>
+    <button data-tab="carte"><svg viewBox="0 0 24 24"><path d="M12 21c4.5-5 7-8.3 7-11.5a7 7 0 0 0-14 0C5 12.7 7.5 16 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Où les trouver</button>
     <button data-tab="jeux"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10.5v4M6 12.5h4M15.5 11.5h.01M18 14h.01"/></svg>Jeux</button>
     <button data-tab="terrain"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8.5 10.5L11 8l2.5 2.5"/></svg>Terrain</button>
   </nav>
@@ -269,8 +257,10 @@ svg text{font-family:"Source Sans 3",sans-serif}
 <div id="sheet" hidden></div>
 <div id="fx"></div>
 
-<script src="photos.js?v=2"></script>
-<script src="engine.js?v=2"></script>
+<script src="photos.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="lieux.js?v=3"></script>
 <script>
 /* ============ données du jeu ============ */
 const PH = window.PHOTOS || {};
@@ -348,17 +338,6 @@ const VF = [
  ['cypres','Le cyprès chauve garde ses aiguilles tout l’hiver.',0,'Il les perd, d’où son nom.'],
  ['alisier','Les feuilles de l’alisier torminal sont opposées, comme celles des érables.',0,'Elles sont alternes.'],
 ];
-const LV = [
- {n:'La chênaie',p:'Forêt de Rambouillet',t:['sessile','pedoncule','hetre','charme']},
- {n:'Pinède et plantations',p:'Forêt de Rambouillet',t:['pinsyl','laricio','chenerouge','pubescent']},
- {n:'Le sous-bois',p:'Forêt de Rambouillet',t:['houx','noisetier','sorbier','alisier']},
- {n:'Au bord de l’eau',p:'Étangs de Hollande',t:['aulne','saule','frene','cypres']},
- {n:'Châtaigniers et pionniers',p:'Marly et Fausses-Reposes',t:['chataignier','merisier','bouleau','tremble']},
- {n:'Les rues',p:'Le Chesnay',t:['tilleul','platane','marronnier','robinier']},
- {n:'Parcs et jardins',p:'Le Chesnay, Versailles',t:['sycomore','erableplane','erablech','if']},
- {n:'Les arbres admirables',p:'Trianon, domaine de Versailles',t:['cedre','tulipier','sequoia','ginkgo']},
- {n:'Le grand tour',p:'Les 32 arbres',t:[]},
-];
 const RANKS = [[0,'Promeneur'],[150,'Curieux des bois'],[400,'Apprenti forestier'],[900,'Garde forestier'],[1600,'Botaniste'],[2600,'Maître des arbres']];
 const KLAB = {leaf:'Feuille',fruit:'Fruit',bark:'Écorce',tree:'Arbre entier'};
 const KFR = {leaf:'la feuille',fruit:'le fruit',bark:'l’écorce',tree:'la silhouette'};
@@ -391,7 +370,6 @@ const seenIds = () => IDS.filter(i=>S.seen[i]);
 const gamePool = () => (S.pool==='all' || seenIds().length<8) ? IDS : seenIds();
 const dueIds = () => IDS.filter(i=>S.seen[i] && (S.due[i]||0) <= Date.now());
 const rankOf = xp => { let k = 0; RANKS.forEach((r,i)=>{ if(xp>=r[0]) k = i; }); return k; };
-const lvOpen = () => true; /* rien n’est verrouillé : on révise ce qu’on veut */
 
 /* ============ petits outils ============ */
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
@@ -423,70 +401,16 @@ function hud(){ $('#stXp').textContent = S.xp+' XP'; const j = $('#stJ'); j.text
   $('#btnSound').innerHTML = S.sound ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5"/></svg>'; }
 $('#btnSound').onclick = () => { S.sound = !S.sound; save(); sfx('tap'); };
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { location.hash = b.dataset.tab; if(tab===b.dataset.tab) route(); });
-function route(){ const h = location.hash.slice(1); tab = ['mur','sentier','jeux','terrain'].includes(h) ? h : 'mur';
+function route(){ const h = location.hash.slice(1); tab = ['mur','carte','jeux','terrain'].includes(h) ? h : 'mur';
   if(tab!=='mur') Mur.quitter(); $('#mur').hidden = tab!=='mur'; $('#view').hidden = tab==='mur';
   document.querySelectorAll('.tabs button').forEach(b => b.dataset.tab===tab ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
-  ({mur:()=>Mur.ouvrir(), sentier:vSentier, jeux:vJeux, terrain:vTerrain})[tab](); $('#view').scrollTop = 0; }
+  ({mur:()=>Mur.ouvrir(), carte:()=>Carte.ouvrir(), jeux:vJeux, terrain:vTerrain})[tab](); $('#view').scrollTop = 0; }
 addEventListener('hashchange', route);
 
-/* ============ le sentier ============ */
-const MW = 400, MH = 1330, PTS = [[108,150],[292,285],[112,420],[290,555],[112,690],[292,825],[112,960],[290,1095],[200,1235]];
-function mapSvg(){ const r = rng(12); let s = `<rect width="${MW}" height="${MH}" fill="#f1eddc"/>`;
-  const blob = (cx,cy,rx,ry,fill,op) => { const p = []; for(let k=0;k<14;k++){ const a = k/14*6.283, q = .82+r()*.36; p.push([cx+Math.cos(a)*rx*q, cy+Math.sin(a)*ry*q]); } let d = ''; for(let k=0;k<p.length;k++){ const a = p[k], b = p[(k+1)%p.length]; const m = [(a[0]+b[0])/2,(a[1]+b[1])/2]; d += (k?'Q':'M'+F((p[p.length-1][0]+a[0])/2)+' '+F((p[p.length-1][1]+a[1])/2)+'Q')+F(a[0])+' '+F(a[1])+' '+F(m[0])+' '+F(m[1]); } return `<path d="${d}Z" fill="${fill}" opacity="${op||1}"/>`; };
-  s += blob(200,330,235,300,'#cfe2b3') + blob(110,690,170,130,'#cfe2b3') + blob(300,640,90,70,'#d8e8c0') + blob(150,1010,150,95,'#dbeac6') + blob(300,1120,120,90,'#dbeac6');
-  for(let k=0;k<13;k++){ const y0 = 60+k*100+r()*30; let d = `M-10 ${F(y0)}`; for(let x=30;x<=420;x+=40) d += ` Q${x-20} ${F(y0+(r()-.5)*46)} ${x} ${F(y0+(r()-.5)*30)}`; s += `<path d="${d}" fill="none" stroke="#d9a873" stroke-width="${k%4===0?1.3:.7}" opacity=".7"/>`; }
-  s += blob(70,565,52,22,'#a9d0e8') + blob(150,590,40,16,'#a9d0e8') + blob(215,612,26,11,'#a9d0e8') + `<path d="M0 548 Q40 560 70 565 M190 598 Q240 620 262 560" stroke="#2a78ad" stroke-width="1.4" fill="none"/>`;
-  const town = (x,y,n) => { let t = ''; for(let k=0;k<n;k++) t += `<rect x="${F(x+(r()-.5)*120)}" y="${F(y+(r()-.5)*54)}" width="${F(7+r()*9)}" height="${F(6+r()*7)}" fill="#bdb7a4" transform="rotate(${F((r()-.5)*40)} ${x} ${y})"/>`; return t; };
-  s += town(200,48,22) + town(215,820,26) + town(330,905,14);
-  s += `<path d="M300 760 L395 740 M300 885 L400 900 M235 760 L250 900" stroke="#fff" stroke-width="5"/><path d="M300 760 L395 740 M300 885 L400 900 M235 760 L250 900" stroke="#c9c2ab" stroke-width="1"/>`;
-  s += `<g fill="none" stroke="#9fbf7a" stroke-width="1.2"><rect x="238" y="1020" width="120" height="150" rx="4"/><path d="M298 1020V1170M238 1095H358M238 1020L358 1170M358 1020L238 1170"/></g>`;
-  const lab = (x,y,t,o) => `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-family="${o.f||'Instrument Sans, sans-serif'}" font-style="${o.i===0?'normal':'italic'}" font-size="${o.s||15}" fill="${o.c||'#3f7a45'}" letter-spacing="${o.ls||0}" font-weight="${o.w||400}" ${o.r?`transform="rotate(${o.r} ${x} ${y})"`:''}>${t}</text>`;
-  s += lab(200,30,'LE PERRAY-EN-YVELINES',{i:0,f:'Instrument Sans, sans-serif',s:12,c:'#1b2a21',w:700,ls:1.5});
-  s += lab(350,215,'Forêt domaniale',{s:17,ls:2,r:90}) + lab(372,215,'de Rambouillet',{s:17,ls:2,r:90});
-  s += lab(12,520,'Étangs de Hollande',{a:'start',c:'#2a78ad',s:14});
-  s += lab(30,760,'Forêt de Marly',{a:'start',s:16,ls:1.5}) + lab(345,665,'Fausses-Reposes',{s:13,r:-12});
-  s += lab(118,865,'LE CHESNAY',{i:0,f:'Instrument Sans, sans-serif',s:12,c:'#1b2a21',w:700,ls:1.5});
-  s += lab(298,1196,'Parc de Trianon',{s:14}) + lab(60,1085,'Versailles',{a:'start',s:16,ls:1.5,c:'#52605a'});
-  for(let i=0;i<PTS.length-1;i++){ const a = PTS[i], b = PTS[i+1], d = `M${a[0]} ${a[1]} C${a[0]} ${a[1]+75} ${b[0]} ${b[1]-75} ${b[0]} ${b[1]}`; const done = (S.stars[i]||0) > 0;
-    s += `<path d="${d}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${done?'#d6362b':'#b9b6a6'}" stroke-width="4.5" stroke-linecap="round" ${done?'':'stroke-dasharray="2 10"'}/>`; }
-  return `<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="Carte du sentier, du Perray-en-Yvelines au Chesnay">${s}</svg>`; }
-function vSentier(){ const k = rankOf(S.xp), nx = RANKS[k+1], base = RANKS[k][0], pct = nx ? Math.round((S.xp-base)/(nx[0]-base)*100) : 100, due = dueIds().length;
-  const cur = LV.findIndex((l,i)=>lvOpen(i) && !(S.stars[i]>0));
-  let h = `<div class="rank"><div><div class="lbl">${Object.keys(S.seen).length ? 'Ton grade' : 'Du Perray au Chesnay, 32 arbres à reconnaître'}</div><h1>${RANKS[k][1]}</h1></div><div class="mut sm" style="text-align:right">${nx ? 'encore '+(nx[0]-S.xp)+' XP<br>avant '+nx[1] : 'grade maximal'}</div><div class="xpbar"><i style="width:${Math.max(pct,3)}%"></i></div></div>`;
-  if(due >= 3) h += `<div class="revise"><div><b>${due} arbres à revoir</b><div class="sm mut">Une révision au bon moment, et ils restent en mémoire.</div></div><button class="btn" id="goRev">Réviser</button></div>`;
-  h += `<div class="map">${mapSvg()}`;
-  LV.forEach((l,i)=>{ const [x,y] = PTS[i], st = S.stars[i]||0, open = lvOpen(i), left = x > MW/2;
-    h += `<button class="node ${st?'done':open?'':'lock'} ${i===cur?'cur':''}" style="left:${x/MW*100}%;top:${y/MH*100}%" data-lv="${i}" aria-label="Étape ${i+1} : ${l.n}${open?'':' (verrouillée)'}">${open ? (i===8?'★':i+1) : '<svg viewBox="0 0 24 24" width="45%" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}</button>`;
-    h += `<div class="nlab ${left?'l':''}" style="${left?`right:${(MW-x)/MW*100+11}%`:`left:${x/MW*100+11}%`};top:${y/MH*100}%"><b>${l.n}</b><span>${l.p}</span>${st?'<br>'+stars(st):''}</div>`; });
-  h += `</div>`;
-  setHtml($('#view'), h);
-  document.querySelectorAll('.node').forEach(b => b.onclick = () => { sfx('tap'); stageSheet(+b.dataset.lv); });
-  const g = $('#goRev'); if(g) g.onclick = () => startRevision(); }
-function stageSheet(i){ const l = LV[i], open = lvOpen(i), st = S.stars[i]||0;
-  if(i===8){ sheet(`<div class="shead"><div><h2>${l.n}</h2><div class="lat">20 questions sur les 32 arbres</div></div><button class="icon" data-close aria-label="Fermer">✕</button></div>${st?'<p>'+stars(st)+'</p>':''}<p class="mut">${open?'L’épreuve finale : toutes les essences, tous les types de questions.':'Termine les huit étapes pour ouvrir le grand tour.'}</p><button class="btn wide" id="lvGo" ${open?'':'disabled'}>Partir pour le grand tour</button>`);
-    $('#lvGo').onclick = () => { closeSheet(); startLevel(8); }; return; }
-  const seen = l.t.every(t=>S.seen[t]);
-  sheet(`<div class="shead"><div><h2>${l.n}</h2><div class="lat">${l.p}</div></div><button class="icon" data-close aria-label="Fermer">✕</button></div>${st?'<p>'+stars(st)+'</p>':''}
-   <div class="quad">${l.t.map(t=>`<figure>${img(t,'leaf')}<figcaption>${BYID[t].nom}</figcaption></figure>`).join('')}</div>
-   <p class="mut" style="margin:12px 0">${open ? (seen ? 'Tu connais déjà ces quatre arbres. Passe l’épreuve, ou revois-les d’abord.' : 'Quatre arbres à découvrir, puis une épreuve de 10 à 12 questions.') : 'Réussis l’étape précédente pour ouvrir celle-ci.'}</p>
-   <div style="display:grid;gap:10px"><button class="btn wide" id="lvGo" ${open?'':'disabled'}>${seen?'Passer l’épreuve':'Découvrir les 4 arbres'}</button>${seen&&open?'<button class="btn sec wide" id="lvSee">Revoir les 4 arbres</button>':''}</div>`);
-  $('#lvGo').onclick = () => { closeSheet(); seen ? startLevel(i) : discover(i,0); };
-  const s = $('#lvSee'); if(s) s.onclick = () => { closeSheet(); discover(i,0); }; }
-
-/* ============ découverte ============ */
+/* ============ écran de partie ============ */
 function playShell(inner){ const p = $('#play'); p.hidden = false; setHtml(p, `<div class="pwrap">${inner}</div>`); return p; }
 function quitPlay(){ clearInterval(tick); $('#play').hidden = true; $('#play').innerHTML = ''; route(); }
 let tick = 0;
-function discover(lv, k){ const l = LV[lv], sp = BYID[l.t[k]]; S.seen[sp.id] = 1; if(S.box[sp.id]===undefined){ S.box[sp.id] = 0; S.due[sp.id] = Date.now(); } save();
-  playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Quitter">✕</button><div class="dots" style="flex:1">${l.t.map((_,j)=>`<i class="${j<=k?'on':''}"></i>`).join('')}</div><span class="combo"></span></div>
-   <div class="pbody disc"><div><div class="kick">Découverte ${k+1} sur 4 · ${l.n}</div><h2 class="prompt">${sp.nom}</h2><div class="lat" style="font:italic 1.15rem var(--f-c);color:var(--encre2)">${sp.latin}</div></div>
-   <div class="quad">${['tree','leaf','fruit','bark'].map(q=>`<figure>${img(sp.id,q)}<figcaption>${KLAB[q]}</figcaption></figure>`).join('')}</div>
-   <div class="cle">${blaze(true)}<span>${sp.cle}</span></div>
-   <div class="memo">${sp.memo}</div>
-   <p class="mut sm" style="margin:0">${sp.ou}</p></div>
-   <div class="fb"><div style="display:flex;gap:10px">${k?'<button class="btn sec" id="dPrev">Retour</button>':''}<button class="btn" style="flex:1" id="dNext">${k<3?'Arbre suivant':'Passer l’épreuve'}</button></div></div>`);
-  $('#pQuit').onclick = quitPlay; const pv = $('#dPrev'); if(pv) pv.onclick = () => discover(lv,k-1);
-  $('#dNext').onclick = () => { sfx('tap'); k<3 ? discover(lv,k+1) : startLevel(lv); }; }
 
 /* ============ fabrique de questions ============ */
 function distract(id, pool, n){ const P = pool.filter(x=>x!==id); const sims = shuffle(BYID[id].sim.filter(x=>P.includes(x))); const rest = shuffle(P.filter(x=>!sims.includes(x))); let out = sims.concat(rest).slice(0,n);
@@ -502,21 +426,12 @@ function qDuel(a, b, kind){ kind = kind || pick(['leaf','fruit','bark']); return
 function qVF(v){ return {sp:v[0], answer:v[2]?'V':'F', kicker:'Vrai ou faux', prompt:'Vrai ou faux ?', media:`<p class="quote">${v[1]}</p>`, opts:[{id:'V',html:'Vrai'},{id:'F',html:'Faux'}], explain:()=>`${v[2]?'Vrai.':'Faux.'} ${v[3]}`}; }
 function qAny(id, pool){ const r = Math.random(), vf = VF.filter(v=>v[0]===id), sims = BYID[id].sim.filter(x=>pool.includes(x));
   if(r<.34) return qPhoto(id,pool); if(r<.5) return qPick(id,pool); if(r<.62 && sims.length) return qDuel(id,pick(sims)); if(r<.75) return qClue(id,pool); if(r<.88 && vf.length) return qVF(pick(vf)); if(r<.94) return qSchema(id,pool); return qPhoto(id,pool,'leaf'); }
-function levelQs(lv){ if(lv===8) return shuffle(IDS).slice(0,20).map(id=>qAny(id,IDS));
-  const t = LV[lv].t, prev = LV.slice(0,lv).flatMap(l=>l.t), pool = t.concat(prev); let qs = shuffle(t).map(id=>qPhoto(id,t,'leaf'));
-  const o = shuffle(t), vf = VF.filter(v=>t.includes(v[0])), pair = o.find(a=>BYID[a].sim.some(b=>t.includes(b)));
-  qs.push(qClue(o[0],t), qPick(o[1],t,pick(['fruit','bark'])));
-  qs.push(pair ? qDuel(pair, BYID[pair].sim.find(b=>t.includes(b))) : qPhoto(o[2],t,'bark'));
-  qs.push(vf.length ? qVF(pick(vf)) : qClue(o[2],t));
-  qs.push(qPhoto(o[3],pool,pick(['fruit','tree'])), qSchema(o[2],pool));
-  if(prev.length){ const old = shuffle(prev).slice(0,2); qs.push(qAny(old[0],pool), qAny(old[1],pool)); }
-  return qs; }
 
 /* ============ moteur de partie ============ */
 const BRAVO = ['Bonne direction','Bien vu','Exact','En plein dans le mille','Tu tiens le bon chemin'];
 let SES = null;
 function startSession(cfg){ touchDay(); SES = Object.assign({i:0, ok:0, combo:0, xp:0, res:[], missed:[]}, cfg); drawQ(); }
-function startLevel(lv){ startSession({title:LV[lv].n, level:lv, qs:levelQs(lv), again:()=>startLevel(lv)}); }
+function gTour(){ startSession({title:'Le grand tour', qs:shuffle(IDS).slice(0,20).map(id=>qAny(id,IDS)), again:gTour}); }
 function startRevision(){ const due = shuffle(dueIds()), rest = shuffle(IDS.filter(i=>!due.includes(i))).sort((a,b)=>(S.box[a]||0)-(S.box[b]||0)); const ids = due.concat(rest).slice(0,10); 
   startSession({title:'Révision', qs:shuffle(ids).map(id=>qAny(id,IDS)), again:startRevision}); }
 function drawQ(){ const q = SES.qs[SES.i]; clearInterval(tick);
@@ -536,10 +451,8 @@ function answer(k){ const q = SES.qs[SES.i]; if(q.done) return; q.done = true; c
   const nx = $('#pNext'); nx.onclick = () => { SES.i++; SES.i<SES.qs.length ? drawQ() : endSession(); }; nx.focus({preventScroll:true}); const pb = document.querySelector('.pbody'); pb.scrollTop = pb.scrollHeight; }
 addEventListener('keydown', e => { if($('#play').hidden || !SES) return; const n = $('#pNext'); if(e.key==='Enter' && n){ n.click(); return; } const k = parseInt(e.key,10); const b = document.querySelectorAll('#opts .opt')[k-1]; if(b && !n) b.click(); });
 function endSession(){ const n = SES.qs.length, r = SES.ok/n, st = r>=.9?3:r>=.75?2:r>=.6?1:0; let extra = '';
-  if(SES.level!==undefined){ const was = S.stars[SES.level]||0; if(st>was) S.stars[SES.level] = st; save();
-    extra = st ? (SES.level<8 && !was ? `<p>Étape suivante : <b>${LV[SES.level+1].n}</b></p>` : '') : '<p class="mut">Il faut 60 % de bonnes réponses pour gagner une étoile. Revois les arbres manqués et retente.</p>'; }
-  const win = SES.level!==undefined ? st>0 : r>=.6; if(win){ sfx('win'); leaves(); }
-  endScreen({kick:SES.title, big:SES.ok+' / '+n, starsN:SES.level!==undefined?st:null, xp:SES.xp, extra, missed:SES.missed, again:SES.again}); }
+  const win = r>=.6; if(win){ sfx('win'); leaves(); }
+  endScreen({kick:SES.title, big:SES.ok+' / '+n, starsN:st, xp:SES.xp, extra, missed:SES.missed, again:SES.again}); }
 function endScreen(o){ playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Fermer">✕</button><div style="flex:1"></div></div><div class="pbody"><div class="end"><div class="kick">${o.kick}</div><div class="big">${o.big}</div>${o.starsN!==null&&o.starsN!==undefined?stars(o.starsN):''}${o.sub?`<p style="margin:0">${o.sub}</p>`:''}<span class="pill">+${o.xp} XP</span>${o.extra||''}
    ${o.missed&&o.missed.length?`<div><p class="mut sm" style="margin:6px 0">À revoir :</p><div class="miss">${o.missed.map(id=>`<button data-f="${id}">${img(id,'leaf')}${BYID[id].nom}</button>`).join('')}</div></div>`:''}
    <div class="row"><button class="btn sec" id="eAgain">Rejouer</button><button class="btn" id="eDone">Continuer</button></div></div></div>`);
@@ -587,6 +500,7 @@ function gChrono(){ touchDay(); const pool = gamePool(); let score = 0, left = 6
     endScreen({kick:'Chrono', big:String(score), sub:score>best&&best?'Nouveau record':'Record : '+Math.max(best,score)+' arbres en 60 secondes', xp, missed:missed.slice(0,6), again:gChrono}); } }, 100); }
 function gSerie(kind){ const pool = gamePool(); startSession({title:'Série · '+KLAB[kind].toLowerCase(), qs:shuffle(pool).slice(0,10).map((id,i)=>i%3===2?qPick(id,pool,kind):qPhoto(id,pool,kind)), again:()=>gSerie(kind)}); }
 const GAMES = [
+ {id:'tour', n:'Le grand tour', d:'Vingt questions de tous les types, sur les 32 arbres.', c:'#1f6a3c', go:gTour, ic:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'},
  {id:'chasse', n:'Chasse', d:'Un nom, 32 cases mélangées. Retrouve l’arbre sur le mur.', c:'#8a4b1f', go:()=>Mur.lancer(), ic:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'},
  {id:'rev', n:'Révision du jour', d:'Dix questions, en commençant par les arbres à revoir.', c:'#f0b40f', go:startRevision, ic:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'},
  {id:'duels', n:'Duels', d:'Deux sosies côte à côte. Lequel est le bon ?', c:'#d6362b', go:gDuels, ic:'<path d="M5 5l9 9M14 5l-9 9M13 15l5 5M17 13l3 3"/>'},
@@ -597,7 +511,7 @@ const GAMES = [
 ];
 function vJeux(){ const n = seenIds().length, tous = gamePool()===IDS;
   const bests = {chasse:S.best.chasse?'Record : '+S.best.chasse+' du premier coup':'', detective:S.best.detective?'Record : '+S.best.detective+' pts':'', memory:S.best.memory?'Record : '+S.best.memory+' coups':'', chrono:S.best.chrono?'Record : '+S.best.chrono+' arbres':'', rev:dueIds().length?dueIds().length+' à revoir':''};
-  setHtml($('#view'), `<div class="pad"><h1 class="h">Jeux</h1><p class="sub">${n<8?'Ils piochent parmi les 32 arbres. Ouvre des fiches sur le mur : dès huit arbres découverts, tu pourras jouer avec ceux-là seulement.':'Choisis sur quels arbres tu joues.'}</p>
+  setHtml($('#view'), `<div class="pad"><h1 class="h">Jeux</h1><p class="sub">${n<8?'Ils piochent parmi les 32 arbres. Ouvre des fiches sur le mur : dès huit arbres découverts, tu pourras jouer avec ceux-là seulement.':'Choisis sur quels arbres tu joues.'} Ton grade : <b>${RANKS[rankOf(S.xp)][1]}</b>.</p>
    ${n>=8 && n<32?`<div class="chips" style="margin-bottom:18px"><button class="chip" data-p="" aria-pressed="${!tous}">Mes ${n} arbres découverts</button><button class="chip" data-p="all" aria-pressed="${tous}">Les 32 arbres</button></div>`:''}
    <h2 class="h2j">Dix questions, rien que sur…</h2><div class="serie">${[['leaf','Feuilles','sycomore'],['bark','Troncs','platane'],['fruit','Fruits','sorbier'],['tree','Silhouettes','cedre']].map(k=>`<button data-k="${k[0]}">${img(k[2],k[0])}<b>${k[1]}</b></button>`).join('')}</div>
    <h2 class="h2j">Mini-jeux</h2><div class="games">${GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="gi" style="background:${g.c}"><svg viewBox="0 0 24 24">${g.ic}</svg></span><b>${g.n}</b><p>${g.d}</p><span class="best">${bests[g.id]||''}</span></button>`).join('')}</div></div>`);
@@ -619,16 +533,18 @@ function fiche(id, draw, kind, ordre){ kind = kind || 'leaf'; ordre = ordre || I
      <div class="vig">${KINDS.map(k=>`<button data-k="${k}" aria-pressed="${k===kind}"><span class="c">${pic(k)}</span>${KLAB[k]}</button>`).join('')}</div>
      <div class="chips" style="margin-top:12px"><button class="chip" id="fPh" aria-pressed="${!draw}">Photos</button><button class="chip" id="fDr" aria-pressed="${!!draw}">Dessins</button></div></div>
    <div><div class="cle" style="margin-top:0">${blaze(true)}<span>${sp.cle}</span></div>
+     ${blocOu(id)}
      <h3>Les critères</h3><ul>${sp.traits.map(t=>`<li>${t}</li>`).join('')}</ul>
      <h3>Ne pas confondre</h3><p>${sp.conf}</p>
      <div class="sosies">${sp.sim.map(s=>`<button data-s="${s}">${img(s,kind)}${BYID[s].nom}</button>`).join('')}</div>
      <button class="lnk" id="fCmp">Comparer avec les deux premiers</button>
      <h3>Pour retenir</h3><div class="memo">${sp.memo}</div>
-     <h3>Près de chez toi</h3><p>${sp.ou}</p></div></div>
+     <h3>À savoir</h3><p>${sp.ou}</p></div></div>
    <p class="cred">Photos Wikimedia Commons : ${KINDS.map(k=>`${KLAB[k].toLowerCase()}, <a href="${ph[k].page}" target="_blank" rel="noopener">${esc(ph[k].author)}</a> (${esc(ph[k].license)})`).join(' · ')}. <a href="https://fr.wikipedia.org/wiki/${sp.wiki}" target="_blank" rel="noopener">Page Wikipédia</a></p>`, true);
   const gros = k => { kind = k; setHtml($('#fHero'), pic(k)); document.querySelectorAll('.vig button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k)); }; gros(kind);
   document.querySelectorAll('.vig button').forEach(b => b.onclick = () => gros(b.dataset.k));
   document.querySelectorAll('.sosies button').forEach(b => b.onclick = () => fiche(b.dataset.s,draw,kind,ordre.includes(b.dataset.s)?ordre:IDS));
+  if($('#fCarte')) $('#fCarte').onclick = () => { closeSheet(); if(!$('#play').hidden) quitPlay(); Carte.montrer(id); };
   $('#fCmp').onclick = () => comparer([id,...sp.sim.slice(0,2)]);
   $('#fPh').onclick = () => fiche(id,false,kind,ordre); $('#fDr').onclick = () => fiche(id,true,kind,ordre);
   if(ordre.length>1){ fleches = d => fiche(ordre[(ordre.indexOf(id)+d+ordre.length)%ordre.length],draw,kind,ordre); $('#fAv').onclick = () => fleches(-1); $('#fAp').onclick = () => fleches(1); } }
@@ -652,7 +568,7 @@ function vTerrain(){ const se = seasonTxt();
    <div class="box"><h2>Sans feuilles : les bourgeons</h2><p class="mut sm" style="margin:0 0 8px">Face à face (frêne, érables, marronnier) ou décalés (tous les autres) ?</p><div class="buds">${BUDS.map(b=>`<div>${budSvg(b[0])}<b>${b[1]}</b>${b[2]}</div>`).join('')}</div></div>
    <div class="box"><h2>Réglages</h2><p class="mut sm">${cloudOn?'Ta progression est enregistrée sur ton compte : tu la retrouves sur ton téléphone comme sur ton ordinateur.':'Ta progression est enregistrée dans ce navigateur.'}</p>
      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" id="setReset">Recommencer à zéro</button></div><p class="mut sm" id="setMsg" style="margin:8px 0 0"></p></div>
-   <div class="box"><h2>Sources</h2>  <ol class="src">
+   <div class="box"><h2>Sources</h2><p class="mut sm">Les sources de chaque lieu sont indiquées sous le lieu, dans « Où les trouver ».</p>  <ol class="src">
     <li>ONF, <a href="https://onf.fr/++amgt++A000233Y/++zfiles++5c3536bc">Aménagement de la forêt domaniale de Rambouillet, fiche de synthèse</a> (2020)</li>
     <li>ONF, <a href="https://onf.fr/++amgt++A038104N/++zfiles++6745e6bc">Aménagement de la forêt de Marly, fiche de synthèse</a> (2025)</li>
     <li>ONF, <a href="https://appliforet.onf.fr/++amgt++A000352N/++zfiles++5c353880">Aménagement de la forêt domaniale de Fausses-Reposes, fiche de synthèse</a> (2024) et <a href="https://onf.fr/++amgt++A000352N/++zfiles++43a75299">document d’aménagement 2005-2024</a></li>
@@ -678,7 +594,7 @@ function drawKey(){ const cur = keyHist[keyHist.length-1], el = $('#keyBox'); co
   const kb = $('#kBack'); if(kb) kb.onclick = () => { keyHist.pop(); drawKey(); }; const kr = $('#kReset'); if(kr) kr.onclick = () => { keyHist = ['start']; drawKey(); }; }
 
 </script>
-<script src="mur.js?v=2"></script>
+<script src="mur.js?v=3"></script>
 <script>hud(); route();
 /* Page restée ouverte ou gardée en cache : on recharge si une version plus récente est en ligne. Changer « version » et les ?v= à chaque mise à jour. */
 (() => { const ici = document.querySelector('meta[name=version]').content; let vu = 0;
