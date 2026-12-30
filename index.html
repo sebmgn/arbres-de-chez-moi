@@ -204,7 +204,8 @@ body.photos .frame.hasph + figcaption .autbtn{display:none}
 svg text{font-family:"Source Sans 3",sans-serif}
 .barkbox{overflow:hidden}.barkbox svg{display:block;width:100%;height:100%}
 </style>
-<link rel="stylesheet" href="mur.css">
+<meta name="version" content="2">
+<link rel="stylesheet" href="mur.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -268,8 +269,8 @@ svg text{font-family:"Source Sans 3",sans-serif}
 <div id="sheet" hidden></div>
 <div id="fx"></div>
 
-<script src="photos.js"></script>
-<script src="engine.js"></script>
+<script src="photos.js?v=2"></script>
+<script src="engine.js?v=2"></script>
 <script>
 /* ============ données du jeu ============ */
 const PH = window.PHOTOS || {};
@@ -385,12 +386,12 @@ async function pushCloud(){ if(!cloud || cloudBusy || !cloudDirty) return; cloud
 const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 function touchDay(){ const t = today(); if(S.last===t) return; const y = new Date(Date.now()-DAY); const ys = y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0'); S.streak = S.last===ys ? S.streak+1 : 1; S.last = t; }
 function record(id, ok){ if(!BYID[id]) return; S.seen[id] = 1; let b = S.box[id]||0; b = ok ? Math.min(5,b+1) : Math.max(0,b-1); S.box[id] = b; S.due[id] = Date.now() + INTV[b]*DAY; }
-const seenIds = () => S.all ? IDS : IDS.filter(i=>S.seen[i]);
+const seenIds = () => IDS.filter(i=>S.seen[i]);
 /* Les jeux portent sur les arbres déjà vus, ou sur les 32 tant qu’on en connaît moins de huit. */
 const gamePool = () => (S.pool==='all' || seenIds().length<8) ? IDS : seenIds();
 const dueIds = () => IDS.filter(i=>S.seen[i] && (S.due[i]||0) <= Date.now());
 const rankOf = xp => { let k = 0; RANKS.forEach((r,i)=>{ if(xp>=r[0]) k = i; }); return k; };
-const lvOpen = i => S.all || i===0 || (S.stars[i-1]||0) > 0;
+const lvOpen = () => true; /* rien n’est verrouillé : on révise ce qu’on veut */
 
 /* ============ petits outils ============ */
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
@@ -516,8 +517,8 @@ const BRAVO = ['Bonne direction','Bien vu','Exact','En plein dans le mille','Tu 
 let SES = null;
 function startSession(cfg){ touchDay(); SES = Object.assign({i:0, ok:0, combo:0, xp:0, res:[], missed:[]}, cfg); drawQ(); }
 function startLevel(lv){ startSession({title:LV[lv].n, level:lv, qs:levelQs(lv), again:()=>startLevel(lv)}); }
-function startRevision(){ const due = shuffle(dueIds()), rest = shuffle(seenIds().filter(i=>!due.includes(i))).sort((a,b)=>(S.box[a]||0)-(S.box[b]||0)); const ids = due.concat(rest).slice(0,10); const pool = seenIds();
-  if(ids.length<4) return; startSession({title:'Révision', qs:shuffle(ids).map(id=>qAny(id,pool)), again:startRevision}); }
+function startRevision(){ const due = shuffle(dueIds()), rest = shuffle(IDS.filter(i=>!due.includes(i))).sort((a,b)=>(S.box[a]||0)-(S.box[b]||0)); const ids = due.concat(rest).slice(0,10); 
+  startSession({title:'Révision', qs:shuffle(ids).map(id=>qAny(id,IDS)), again:startRevision}); }
 function drawQ(){ const q = SES.qs[SES.i]; clearInterval(tick);
   playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Quitter la partie">✕</button><div class="pbar">${SES.qs.map((_,k)=>`<i class="${k<SES.i?(SES.res[k]?'ok':'ko'):k===SES.i?'cur':''}"></i>`).join('')}</div><span class="combo">${SES.combo>1?'×'+SES.combo:''}</span></div>
    <div class="pbody"><div><div class="kick">${q.kicker}</div><h2 class="prompt">${q.prompt}</h2></div>${q.media||''}<div class="opts ${q.layout||''}" id="opts">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.html}</button>`).join('')}</div></div><div id="fbSlot"></div>`);
@@ -536,7 +537,7 @@ function answer(k){ const q = SES.qs[SES.i]; if(q.done) return; q.done = true; c
 addEventListener('keydown', e => { if($('#play').hidden || !SES) return; const n = $('#pNext'); if(e.key==='Enter' && n){ n.click(); return; } const k = parseInt(e.key,10); const b = document.querySelectorAll('#opts .opt')[k-1]; if(b && !n) b.click(); });
 function endSession(){ const n = SES.qs.length, r = SES.ok/n, st = r>=.9?3:r>=.75?2:r>=.6?1:0; let extra = '';
   if(SES.level!==undefined){ const was = S.stars[SES.level]||0; if(st>was) S.stars[SES.level] = st; save();
-    extra = st ? (SES.level<8 && !was ? `<p>Étape suivante ouverte : <b>${LV[SES.level+1].n}</b></p>` : '') : '<p class="mut">Il faut 60 % de bonnes réponses pour ouvrir l’étape suivante. Revois les arbres manqués et retente.</p>'; }
+    extra = st ? (SES.level<8 && !was ? `<p>Étape suivante : <b>${LV[SES.level+1].n}</b></p>` : '') : '<p class="mut">Il faut 60 % de bonnes réponses pour gagner une étoile. Revois les arbres manqués et retente.</p>'; }
   const win = SES.level!==undefined ? st>0 : r>=.6; if(win){ sfx('win'); leaves(); }
   endScreen({kick:SES.title, big:SES.ok+' / '+n, starsN:SES.level!==undefined?st:null, xp:SES.xp, extra, missed:SES.missed, again:SES.again}); }
 function endScreen(o){ playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Fermer">✕</button><div style="flex:1"></div></div><div class="pbody"><div class="end"><div class="kick">${o.kick}</div><div class="big">${o.big}</div>${o.starsN!==null&&o.starsN!==undefined?stars(o.starsN):''}${o.sub?`<p style="margin:0">${o.sub}</p>`:''}<span class="pill">+${o.xp} XP</span>${o.extra||''}
@@ -587,19 +588,19 @@ function gChrono(){ touchDay(); const pool = gamePool(); let score = 0, left = 6
 function gSerie(kind){ const pool = gamePool(); startSession({title:'Série · '+KLAB[kind].toLowerCase(), qs:shuffle(pool).slice(0,10).map((id,i)=>i%3===2?qPick(id,pool,kind):qPhoto(id,pool,kind)), again:()=>gSerie(kind)}); }
 const GAMES = [
  {id:'chasse', n:'Chasse', d:'Un nom, 32 cases mélangées. Retrouve l’arbre sur le mur.', c:'#8a4b1f', go:()=>Mur.lancer(), ic:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'},
- {id:'rev', n:'Révision du jour', d:'Dix questions sur les arbres que tu risques d’oublier.', c:'#f0b40f', go:startRevision, ic:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'},
+ {id:'rev', n:'Révision du jour', d:'Dix questions, en commençant par les arbres à revoir.', c:'#f0b40f', go:startRevision, ic:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'},
  {id:'duels', n:'Duels', d:'Deux sosies côte à côte. Lequel est le bon ?', c:'#d6362b', go:gDuels, ic:'<path d="M5 5l9 9M14 5l-9 9M13 15l5 5M17 13l3 3"/>'},
  {id:'detective', n:'Détective', d:'Un arbre se cache derrière ses indices. Démasque-le au plus vite.', c:'#1b2a21', go:gDetective, ic:'<circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5"/>'},
  {id:'mystere', n:'Photo mystère', d:'L’image devient nette peu à peu. Plus tu réponds tôt, plus tu gagnes.', c:'#2a78ad', go:gMystere, ic:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/>'},
  {id:'memory', n:'Paires', d:'Relie chaque feuille à son fruit, de mémoire.', c:'#1f6a3c', go:gMemory, ic:'<rect x="3" y="4" width="8" height="11" rx="2"/><rect x="13" y="9" width="8" height="11" rx="2"/>'},
  {id:'chrono', n:'Chrono', d:'Soixante secondes, un maximum d’arbres.', c:'#e08a1e', go:gChrono, ic:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'},
 ];
-function vJeux(){ const n = seenIds().length, rev = n>=4, tous = gamePool()===IDS;
-  const bests = {chasse:S.best.chasse?'Record : '+S.best.chasse+' du premier coup':'', detective:S.best.detective?'Record : '+S.best.detective+' pts':'', memory:S.best.memory?'Record : '+S.best.memory+' coups':'', chrono:S.best.chrono?'Record : '+S.best.chrono+' arbres':'', rev:!rev?'S’ouvre dès 4 arbres découverts':dueIds().length?dueIds().length+' à revoir':''};
+function vJeux(){ const n = seenIds().length, tous = gamePool()===IDS;
+  const bests = {chasse:S.best.chasse?'Record : '+S.best.chasse+' du premier coup':'', detective:S.best.detective?'Record : '+S.best.detective+' pts':'', memory:S.best.memory?'Record : '+S.best.memory+' coups':'', chrono:S.best.chrono?'Record : '+S.best.chrono+' arbres':'', rev:dueIds().length?dueIds().length+' à revoir':''};
   setHtml($('#view'), `<div class="pad"><h1 class="h">Jeux</h1><p class="sub">${n<8?'Ils piochent parmi les 32 arbres. Ouvre des fiches sur le mur : dès huit arbres découverts, tu pourras jouer avec ceux-là seulement.':'Choisis sur quels arbres tu joues.'}</p>
    ${n>=8 && n<32?`<div class="chips" style="margin-bottom:18px"><button class="chip" data-p="" aria-pressed="${!tous}">Mes ${n} arbres découverts</button><button class="chip" data-p="all" aria-pressed="${tous}">Les 32 arbres</button></div>`:''}
    <h2 class="h2j">Dix questions, rien que sur…</h2><div class="serie">${[['leaf','Feuilles','sycomore'],['bark','Troncs','platane'],['fruit','Fruits','sorbier'],['tree','Silhouettes','cedre']].map(k=>`<button data-k="${k[0]}">${img(k[2],k[0])}<b>${k[1]}</b></button>`).join('')}</div>
-   <h2 class="h2j">Mini-jeux</h2><div class="games">${GAMES.map(g=>`<button class="game" data-g="${g.id}" ${g.id==='rev'&&!rev?'disabled':''}><span class="gi" style="background:${g.c}"><svg viewBox="0 0 24 24">${g.ic}</svg></span><b>${g.n}</b><p>${g.d}</p><span class="best">${bests[g.id]||''}</span></button>`).join('')}</div></div>`);
+   <h2 class="h2j">Mini-jeux</h2><div class="games">${GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="gi" style="background:${g.c}"><svg viewBox="0 0 24 24">${g.ic}</svg></span><b>${g.n}</b><p>${g.d}</p><span class="best">${bests[g.id]||''}</span></button>`).join('')}</div></div>`);
   document.querySelectorAll('.chip[data-p]').forEach(b => b.onclick = () => { S.pool = b.dataset.p; save(); vJeux(); });
   document.querySelectorAll('.serie button').forEach(b => b.onclick = () => { sfx('tap'); gSerie(b.dataset.k); });
   document.querySelectorAll('.game').forEach(b => b.onclick = () => { sfx('tap'); GAMES.find(g=>g.id===b.dataset.g).go(); }); }
@@ -650,7 +651,7 @@ function vTerrain(){ const se = seasonTxt();
    <div class="box"><h2>${se[0]}</h2><ul style="margin:0;padding-left:1.1em">${se[1].map(x=>`<li>${x}</li>`).join('')}</ul></div>
    <div class="box"><h2>Sans feuilles : les bourgeons</h2><p class="mut sm" style="margin:0 0 8px">Face à face (frêne, érables, marronnier) ou décalés (tous les autres) ?</p><div class="buds">${BUDS.map(b=>`<div>${budSvg(b[0])}<b>${b[1]}</b>${b[2]}</div>`).join('')}</div></div>
    <div class="box"><h2>Réglages</h2><p class="mut sm">${cloudOn?'Ta progression est enregistrée sur ton compte : tu la retrouves sur ton téléphone comme sur ton ordinateur.':'Ta progression est enregistrée dans ce navigateur.'}</p>
-     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" id="setAll">${S.all?'Reverrouiller le sentier':'Tout débloquer'}</button><button class="btn sec" id="setReset">Recommencer à zéro</button></div><p class="mut sm" id="setMsg" style="margin:8px 0 0"></p></div>
+     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" id="setReset">Recommencer à zéro</button></div><p class="mut sm" id="setMsg" style="margin:8px 0 0"></p></div>
    <div class="box"><h2>Sources</h2>  <ol class="src">
     <li>ONF, <a href="https://onf.fr/++amgt++A000233Y/++zfiles++5c3536bc">Aménagement de la forêt domaniale de Rambouillet, fiche de synthèse</a> (2020)</li>
     <li>ONF, <a href="https://onf.fr/++amgt++A038104N/++zfiles++6745e6bc">Aménagement de la forêt de Marly, fiche de synthèse</a> (2025)</li>
@@ -667,7 +668,6 @@ function vTerrain(){ const se = seasonTxt();
     <li>Service public de Wallonie, <a href="https://environnement.wallonie.be/files/Images/Loisirs/Ev%c3%a8nements/Semaine%20de%20l'arbre/Archives/2015-charme-fr.pdf">Le charme</a> (Semaine de l’arbre, 2015)</li>
   </ol><p class="mut sm">Les 128 photos viennent de Wikimedia Commons, sous licences libres. L’auteur et la licence de chacune figurent au bas de chaque fiche.</p></div></div>`);
   drawKey();
-  $('#setAll').onclick = () => { S.all = !S.all; save(); vTerrain(); };
   let armed = false; $('#setReset').onclick = () => { if(!armed){ armed = true; $('#setMsg').textContent = 'Touche encore une fois pour effacer toute ta progression.'; $('#setReset').textContent = 'Oui, tout effacer'; return; } const snd = S.sound; S = fresh(); S.sound = snd; save(); vTerrain(); }; }
 function drawKey(){ const cur = keyHist[keyHist.length-1], el = $('#keyBox'); const back = keyHist.length>1 ? `<div style="margin-top:10px;display:flex;gap:16px"><button class="lnk" id="kBack">Revenir</button><button class="lnk" id="kReset">Recommencer</button></div>` : '';
   if(cur[0]==='='){ const sp = BYID[cur.slice(1)];
@@ -678,8 +678,15 @@ function drawKey(){ const cur = keyHist[keyHist.length-1], el = $('#keyBox'); co
   const kb = $('#kBack'); if(kb) kb.onclick = () => { keyHist.pop(); drawKey(); }; const kr = $('#kReset'); if(kr) kr.onclick = () => { keyHist = ['start']; drawKey(); }; }
 
 </script>
-<script src="mur.js"></script>
-<script>hud(); route();</script>
+<script src="mur.js?v=2"></script>
+<script>hud(); route();
+/* Page restée ouverte ou gardée en cache : on recharge si une version plus récente est en ligne. Changer « version » et les ?v= à chaque mise à jour. */
+(() => { const ici = document.querySelector('meta[name=version]').content; let vu = 0;
+  async function verif(){ if(document.hidden || Date.now()-vu<60000) return; vu = Date.now();
+    try{ const t = await (await fetch(location.pathname+'?t='+vu, {cache:'no-store'})).text(), v = (t.match(/name="version" content="(\d+)"/)||[])[1];
+      if(!v || +v<=+ici || !$('#play').hidden || !$('#dock').hidden || !$('#sheet').hidden || sessionStorage.getItem('maj')===v) return;
+      sessionStorage.setItem('maj',v); await fetch(location.pathname, {cache:'reload'}); location.reload(); }catch(e){} }
+  verif(); document.addEventListener('visibilitychange', verif); })();</script>
 <script src="/visites.js" data-site="arbres" defer></script>
 </body>
 </html>
