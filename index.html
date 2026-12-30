@@ -142,6 +142,7 @@ main{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .mc.got{outline:3px solid var(--pr)}.mc .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.93);font:700 .7rem var(--f-b);padding:2px 5px;display:none;text-align:left}.mc.got .cap{display:block}
 .big{font:800 clamp(3rem,16vw,5rem)/1 var(--f-d);letter-spacing:-.04em;color:var(--vert)}
 .end{display:grid;gap:14px;justify-items:center;text-align:center;padding-top:6vh}
+#eNom,#ePod{width:min(100%,360px);--podium:var(--vert);--podium-police:var(--f-d)}#eNom:empty,#ePod:empty{display:none}
 .end .stars svg{width:44px;height:44px}
 .end .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .miss{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -191,9 +192,9 @@ body.photos .frame.hasph + figcaption .autbtn{display:none}
 svg text{font-family:"Source Sans 3",sans-serif}
 .barkbox{overflow:hidden}.barkbox svg{display:block;width:100%;height:100%}
 </style>
-<meta name="version" content="4">
+<meta name="version" content="5">
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-<link rel="stylesheet" href="mur.css?v=4">
+<link rel="stylesheet" href="mur.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -257,11 +258,12 @@ svg text{font-family:"Source Sans 3",sans-serif}
 <div id="sheet" hidden></div>
 <div id="fx"></div>
 
-<script src="photos.js?v=4"></script>
-<script src="engine.js?v=4"></script>
+<script src="/podium.js"></script>
+<script src="photos.js?v=5"></script>
+<script src="engine.js?v=5"></script>
 <script src="lib/leaflet/leaflet.js"></script>
-<script src="versailles.js?v=4"></script>
-<script src="lieux.js?v=4"></script>
+<script src="versailles.js?v=5"></script>
+<script src="lieux.js?v=5"></script>
 <script>
 /* ============ données du jeu ============ */
 const PH = window.PHOTOS || {};
@@ -453,10 +455,14 @@ function answer(k){ const q = SES.qs[SES.i]; if(q.done) return; q.done = true; c
 addEventListener('keydown', e => { if($('#play').hidden || !SES) return; const n = $('#pNext'); if(e.key==='Enter' && n){ n.click(); return; } const k = parseInt(e.key,10); const b = document.querySelectorAll('#opts .opt')[k-1]; if(b && !n) b.click(); });
 function endSession(){ const n = SES.qs.length, r = SES.ok/n, st = r>=.9?3:r>=.75?2:r>=.6?1:0; let extra = '';
   const win = r>=.6; if(win){ sfx('win'); leaves(); }
-  endScreen({kick:SES.title, big:SES.ok+' / '+n, starsN:st, xp:SES.xp, extra, missed:SES.missed, again:SES.again}); }
+  endScreen({kick:SES.title, big:SES.ok+' / '+n, starsN:st, xp:SES.xp, extra, missed:SES.missed, again:SES.again, pod:SES.title==='Révision'?null:{cat:SES.title, s:SES.ok, unite:k=>k+' sur '+n, court:1}}); }
+/* Podium commun aux jeux du hub (https://sebmgn.github.io/podium.js). Sans lui, les jeux marchent quand même. */
+if(window.Podium) Podium.reprendre('arbres', {chasse:S.best.chasse||0, detective:S.best.detective||0, memory:S.best.memory||0, chrono:S.best.chrono||0});
+function podium(p){ if(!p || !window.Podium) return; const entree = Podium.ajouter('arbres', p.cat, p.s, {moins:p.moins});
+  Podium.afficher($('#ePod'), {jeu:'arbres', cat:p.cat, entree, unite:p.unite, court:p.court, formulaire:$('#eNom')}); }
 function endScreen(o){ playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Fermer">✕</button><div style="flex:1"></div></div><div class="pbody"><div class="end"><div class="kick">${o.kick}</div><div class="big">${o.big}</div>${o.starsN!==null&&o.starsN!==undefined?stars(o.starsN):''}${o.sub?`<p style="margin:0">${o.sub}</p>`:''}<span class="pill">+${o.xp} XP</span>${o.extra||''}
    ${o.missed&&o.missed.length?`<div><p class="mut sm" style="margin:6px 0">À revoir :</p><div class="miss">${o.missed.map(id=>`<button data-f="${id}">${img(id,'leaf')}${BYID[id].nom}</button>`).join('')}</div></div>`:''}
-   <div class="row"><button class="btn sec" id="eAgain">Rejouer</button><button class="btn" id="eDone">Continuer</button></div></div></div>`);
+   <div id="eNom"></div><div class="row"><button class="btn sec" id="eAgain">Rejouer</button><button class="btn" id="eDone">Continuer</button></div><div id="ePod"></div></div></div>`); podium(o.pod);
   $('#pQuit').onclick = quitPlay; $('#eDone').onclick = quitPlay; $('#eAgain').onclick = o.again; document.querySelectorAll('.miss button').forEach(b => b.onclick = () => fiche(b.dataset.f)); }
 
 /* ============ mini-jeux ============ */
@@ -480,7 +486,7 @@ function gDetective(){ touchDay(); const pool = gamePool(); const rounds = shuff
         else { tried.push(x); pts -= 20; sfx('ko'); if(pts<=0 || tried.length>=2){ record(id,false); save(); missed.push(id); pts = 0; draw('ko'); } else { if(shown<clues.length) shown++; draw(); } } }); };
     const tried = []; draw(); };
   const fin = () => { const best = S.best.detective||0; if(total>best){ S.best.detective = total; save(); } if(total>=150){ sfx('win'); leaves(); }
-    endScreen({kick:'Détective', big:total+' pts', sub:total>best&&best?'Nouveau record':'Record : '+Math.max(best,total)+' points sur 250', xp, missed, again:gDetective}); };
+    endScreen({kick:'Détective', big:total+' pts', sub:total>best&&best?'Nouveau record':'Record : '+Math.max(best,total)+' points sur 250', xp, missed, again:gDetective, pod:{cat:'detective', s:total}}); };
   round(); }
 function gMemory(){ touchDay(); const pool = gamePool(); const ids = shuffle(pool).slice(0,6); let cards = shuffle(ids.flatMap(id=>[{id,k:'leaf'},{id,k:'fruit'}])); let open = [], got = 0, moves = 0, lock = false;
   playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Quitter">✕</button><div style="flex:1" class="kick">Paires · relie chaque feuille à son fruit</div><span class="combo" id="mv">0</span></div>
@@ -489,7 +495,7 @@ function gMemory(){ touchDay(); const pool = gamePool(); const ids = shuffle(poo
   document.querySelectorAll('.mc').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(lock || b.classList.contains('up')) return; b.classList.add('up'); sfx('tap'); open.push(i); if(open.length<2) return; moves++; $('#mv').textContent = moves;
     const [a,c] = open.map(j=>cards[j]), els = open.map(j=>document.querySelector(`.mc[data-i="${j}"]`)); open = [];
     if(a.id===c.id && a.k!==c.k){ els.forEach(e=>e.classList.add('got')); got++; record(a.id,true); S.xp += 8; save(); sfx('ok'); $('#mtxt').textContent = ty(BYID[a.id].nom+' : '+BYID[a.id].cle);
-      if(got===ids.length) setTimeout(()=>{ const best = S.best.memory||0; if(!best || moves<best){ S.best.memory = moves; save(); } sfx('win'); leaves(); endScreen({kick:'Paires', big:moves+' coups', sub:best&&moves>=best?'Record : '+best+' coups':'Nouveau record', xp:got*8, again:gMemory}); }, 900); }
+      if(got===ids.length) setTimeout(()=>{ const best = S.best.memory||0; if(!best || moves<best){ S.best.memory = moves; save(); } sfx('win'); leaves(); endScreen({kick:'Paires', big:moves+' coups', sub:best&&moves>=best?'Record : '+best+' coups':'Nouveau record', xp:got*8, again:gMemory, pod:{cat:'memory', s:moves, moins:true, unite:k=>k+' coups'}}); }, 900); }
     else { lock = true; setTimeout(()=>{ els.forEach(e=>e.classList.remove('up')); lock = false; }, 950); } }); }
 function gChrono(){ touchDay(); const pool = gamePool(); let score = 0, left = 60, cur = null, xp = 0; const missed = [];
   const next = () => { const id = pick(pool.filter(x=>!cur||x!==cur.id)), kind = pick(KINDS), other = distract(id,pool,1)[0]; cur = {id, opts:shuffle([id,other])};
@@ -498,7 +504,7 @@ function gChrono(){ touchDay(); const pool = gamePool(); let score = 0, left = 6
   playShell(`<div class="phead"><button class="icon" id="pQuit" aria-label="Quitter">✕</button><div class="tbar" style="flex:1;height:10px"><i id="tb"></i></div><span class="combo" id="cs">0</span></div><div class="pbody"><div><div class="kick">Chrono · 60 secondes</div><h2 class="prompt">Le plus d’arbres possible</h2><div class="mut sm">Une erreur coûte 3 secondes.</div></div><div id="cq" style="display:grid;gap:12px"></div></div>`);
   $('#pQuit').onclick = quitPlay; next(); clearInterval(tick);
   tick = setInterval(()=>{ left -= .1; const tb = $('#tb'); if(tb) tb.style.width = Math.max(0,left/60*100)+'%'; if(left<=0){ clearInterval(tick); const best = S.best.chrono||0; S.xp += xp; if(score>best) S.best.chrono = score; save(); if(score>=10){ sfx('win'); leaves(); }
-    endScreen({kick:'Chrono', big:String(score), sub:score>best&&best?'Nouveau record':'Record : '+Math.max(best,score)+' arbres en 60 secondes', xp, missed:missed.slice(0,6), again:gChrono}); } }, 100); }
+    endScreen({kick:'Chrono', big:String(score), sub:score>best&&best?'Nouveau record':'Record : '+Math.max(best,score)+' arbres en 60 secondes', xp, missed:missed.slice(0,6), again:gChrono, pod:{cat:'chrono', s:score, unite:k=>k+(k>1?' arbres':' arbre')}}); } }, 100); }
 function gSerie(kind){ const pool = gamePool(); startSession({title:'Série · '+KLAB[kind].toLowerCase(), qs:shuffle(pool).slice(0,10).map((id,i)=>i%3===2?qPick(id,pool,kind):qPhoto(id,pool,kind)), again:()=>gSerie(kind)}); }
 const GAMES = [
  {id:'tour', n:'Le grand tour', d:'Vingt questions de tous les types, sur les 32 arbres.', c:'#1f6a3c', go:gTour, ic:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'},
@@ -595,7 +601,7 @@ function drawKey(){ const cur = keyHist[keyHist.length-1], el = $('#keyBox'); co
   const kb = $('#kBack'); if(kb) kb.onclick = () => { keyHist.pop(); drawKey(); }; const kr = $('#kReset'); if(kr) kr.onclick = () => { keyHist = ['start']; drawKey(); }; }
 
 </script>
-<script src="mur.js?v=4"></script>
+<script src="mur.js?v=5"></script>
 <script>hud(); route();
 /* Page restée ouverte ou gardée en cache : on recharge si une version plus récente est en ligne. Changer « version » et les ?v= à chaque mise à jour. */
 (() => { const ici = document.querySelector('meta[name=version]').content; let vu = 0;
