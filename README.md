@@ -1,4 +1,4 @@
-# Tronches d'arbres
+# Canopée
 
 Un mur de 32 arbres des environs du Perray-en-Yvelines et du Chesnay (forêt de Rambouillet, Marly, Fausses-Reposes, Versailles), pour apprendre à les reconnaître.
 
